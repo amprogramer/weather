@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f3f5f7;
+      color: #333;
+    }
+    main {
+      max-width: 90%;
+      margin: 1rem auto;
+      padding: 1rem;
+    }
+    .top-navigation {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 1rem;
+      background: #a2a2a2;
+      color: #fff;
+      border: none solid transparent;
+      border-radius: 10px;
+    }
+    .search-location-form {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    .search-location-input {
+      border: none;
+      outline: none;
+      font-size: 1rem;
+      margin-right: 6px;
+    }
+    .general-brief {
+      margin-top: 1.5rem;
+      text-align: center;
+    }
+    .temperature-container {
+      font-size: 3rem;
+      font-weight: bold;
+    }
+    .weather-details {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+    }
+    .weather-details-card {
+      background: #fff;
+      padding: 1rem;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .hourly-weather-container,
+    .week-weather-container {
+      margin-top: 2rem;
+    }
+    .card-wrapper {
+      display: flex;
+      overflow-x: auto;
+      gap: 1rem;
+      padding: 1rem 0;
+    }
+    .weather-card {
+      flex: 0 0 auto;
+      background: #fff;
+      padding: 1rem;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      min-width: 80px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="top-navigation">
+      <h2>Weather</h2>
+      <form class="search-location-form">
+        <input type="text" placeholder="Search City" class="search-location-input">
+        <button type="submit">🔍</button>
+      </form>
+    </nav>
+
+    <section class="general-brief">
+      <div class="temperature-container">
+        <span id="temperature">--°C</span>
+      </div>
+      <p id="weather-description">--</p>
+      <img id="weather-icon" src="" alt="Weather Icon">
+      <div class="weather-details">
+        <div class="weather-details-card">
+          <p>Min</p>
+          <p id="min-temp">--°C</p>
+        </div>
+        <div class="weather-details-card">
+          <p>Max</p>
+          <p id="max-temp">--°C</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hourly-weather-container">
+      <h3>Hourly Forecast</h3>
+      <div class="card-wrapper" id="hourly-forecast"></div>
+    </section>
+
+    <section class="week-weather-container">
+      <h3>This Week</h3>
+      <div class="card-wrapper" id="weekly-forecast"></div>
+    </section>
+  </main>
+
+  <script>
+    const apiKey = "2aec52d986f54908af6200400250609";
+    const searchForm = document.querySelector(".search-location-form");
+    const searchInput = document.querySelector(".search-location-input");
+    const temperature = document.getElementById("temperature");
+    const weatherDescription = document.getElementById("weather-description");
+    const weatherIcon = document.getElementById("weather-icon");
+    const minTemp = document.getElementById("min-temp");
+    const maxTemp = document.getElementById("max-temp");
+    const hourlyContainer = document.getElementById("hourly-forecast");
+    const weeklyContainer = document.getElementById("weekly-forecast");
+
+    getWeather("Cairo");
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const location = searchInput.value.trim();
+      if (location) {
+        getWeather(location);
+        searchInput.value = "";
+      }
+    });
+
+    async function getWeather(city) {
+      try {
+        const url = `https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${city}&days=7&aqi=no&alerts=no`;
+        const res = await fetch(url);
+        const data = await res.json();
+        temperature.textContent = `${data.current.temp_c}°C`;
+        weatherDescription.textContent = data.current.condition.text;
+        weatherIcon.src = "https:" + data.current.condition.icon;
+        minTemp.textContent = `${data.forecast.forecastday[0].day.mintemp_c}°C`;
+        maxTemp.textContent = `${data.forecast.forecastday[0].day.maxtemp_c}°C`;
+        hourlyContainer.innerHTML = "";
+        data.forecast.forecastday[0].hour.slice(0, 12).forEach(hour => {
+          const time = new Date(hour.time).getHours();
+          const card = document.createElement("div");
+          card.classList.add("weather-card");
+          card.innerHTML = `
+            <p>${time}:00</p>
+            <img src="https:${hour.condition.icon}" alt="">
+            <p>${hour.temp_c}°C</p>
+          `;
+          hourlyContainer.appendChild(card);
+        });
+        weeklyContainer.innerHTML = "";
+        data.forecast.forecastday.forEach(day => {
+          const date = new Date(day.date);
+          const options = { weekday: 'short' };
+          const dayName = date.toLocaleDateString("en-US", options);
+          const card = document.createElement("div");
+          card.classList.add("weather-card");
+          card.innerHTML = `
+            <p>${dayName}</p>
+            <img src="https:${day.day.condition.icon}" alt="">
+            <p>${day.day.maxtemp_c}°C / ${day.day.mintemp_c}°C</p>
+          `;
+          weeklyContainer.appendChild(card);
+        });
+      } catch (err) {
+        alert("City not found. Try again.");
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
